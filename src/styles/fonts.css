@@ -1,0 +1,12 @@
+/*
+ * One face, one file, deliberately not split into unicode-range chunks: a letter
+ * and its mark (ﾌﾞ, decomposed パ) must come from the same face or the mark is
+ * drawn blank. See src/assets/fonts/README.md for where the file comes from.
+ */
+@font-face {
+  font-family: "Noto Sans JP Bundled";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("../assets/fonts/NotoSansJP-wght.woff2") format("woff2");
+}

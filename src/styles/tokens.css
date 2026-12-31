@@ -1,0 +1,40 @@
+/*
+ * Design tokens. Components use these (through the Tailwind theme in app.css)
+ * and never hard-code colours. The accent variables below are the defaults;
+ * utils/color.ts overrides them on <html> when the user picks another accent.
+ */
+:root {
+  --bg-window: #202020;
+  --bg-sidebar: #292929;
+  --bg-main: #242424;
+  --bg-secondary: #303030;
+  --bg-toolbar: #292929;
+  --border: #414141;
+  --text-primary: #eeeeee;
+  --text-secondary: #a0a0a0;
+  --text-disabled: #707070;
+  --danger: #f87171;
+
+  --accent-color: #8b5cf6;
+  --accent-hover: #9c74f7;
+  --accent-muted: #372d4a;
+  --accent-foreground: #000000;
+  --accent-visible: #8b5cf6;
+  --selection-color: #43355e;
+
+  /*
+   * Japanese and Latin text use the bundled Noto Sans JP, so it looks the same
+   * on every OS. OS fonts only cover characters the bundled font does not.
+   */
+  --font-ui: "Noto Sans JP Bundled", "Yu Gothic UI", "Yu Gothic", "Meiryo",
+    "Noto Sans JP", "Noto Sans CJK JP", "IPAGothic", sans-serif;
+}
+
+/*
+ * Windows only: native Latin text, Japanese still from the bundled font. Not in
+ * the default stack because Linux substitutes another font for a missing name.
+ */
+:root[data-platform="windows"] {
+  --font-ui: "Segoe UI", "Noto Sans JP Bundled", "Yu Gothic UI", "Yu Gothic", "Meiryo",
+    "Noto Sans JP", "Noto Sans CJK JP", "IPAGothic", sans-serif;
+}

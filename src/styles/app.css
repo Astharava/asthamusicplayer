@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --color-window: var(--bg-window);
+  --color-sidebar: var(--bg-sidebar);
+  --color-main: var(--bg-main);
+  --color-secondary: var(--bg-secondary);
+  --color-toolbar: var(--bg-toolbar);
+  --color-line: var(--border);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-disabled: var(--text-disabled);
+  --color-danger: var(--danger);
+  --color-accent: var(--accent-color);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-muted: var(--accent-muted);
+  --color-accent-fg: var(--accent-foreground);
+  --color-accent-visible: var(--accent-visible);
+  --color-selection: var(--selection-color);
+  --font-sans: var(--font-ui);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    background: var(--bg-window);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    /* Generous enough that Japanese glyphs are never clipped. */
+    line-height: 1.6;
+    user-select: none;
+  }
+  input[type="text"],
+  input[type="search"],
+  [lang="ja"] {
+    user-select: text;
+  }
+  [lang="ja"] {
+    line-break: strict;
+    word-break: normal;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-visible);
+    outline-offset: -2px;
+  }
+  button:not(:disabled),
+  input[type="color"] {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--selection-color);
+  }
+}
