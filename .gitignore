@@ -1,0 +1,20 @@
+node_modules/
+dist/
+target/
+src-tauri/gen/
+*.tsbuildinfo
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env*
+.DS_Store
+Thumbs.db
+
+# Never commit personal music.
+*.mp3
+*.flac
+*.wav
+*.ogg
+*.aac
+*.m4a
