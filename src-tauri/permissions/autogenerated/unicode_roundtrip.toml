@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-unicode-roundtrip"
+description = "Enables the unicode_roundtrip command without any pre-configured scope."
+commands.allow = ["unicode_roundtrip"]
+
+[[permission]]
+identifier = "deny-unicode-roundtrip"
+description = "Denies the unicode_roundtrip command without any pre-configured scope."
+commands.deny = ["unicode_roundtrip"]
