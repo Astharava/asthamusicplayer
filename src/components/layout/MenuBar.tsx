@@ -1,18 +1,36 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { addFolder, attempt, importPlaylist, newPlaylist, openFiles, rescan } from "../../app/actions";
 import { ipc } from "../../services/ipc";
-import { useAppStore } from "../../stores/appStore";
 import { useLayoutStore } from "../../stores/layoutStore";
+import { usePlayerStore } from "../../stores/playerStore";
+import type { PlayerRequest } from "../../types/ipc";
 
 interface MenuItem {
   label: string;
   run: () => void;
 }
 
-/** Only commands that work today are listed; menus grow with the features. */
 function useMenus(): { label: string; items: MenuItem[] }[] {
   const { show, toggleSidebar, toggleQueue, restoreDefaults } = useLayoutStore.getState();
+  const send = (request: PlayerRequest) => () => void usePlayerStore.getState().send(request);
+  const focusSearch = () => { document.getElementById("quick-search")?.focus(); };
   return [
-    { label: "File", items: [{ label: "Exit", run: () => void ipc.exitApp().catch(reportError) }] },
+    {
+      label: "File",
+      items: [
+        { label: "Open files…", run: () => void openFiles() },
+        { label: "Add music folder…", run: () => void addFolder() },
+        { label: "Import playlist…", run: () => void importPlaylist() },
+        { label: "Exit", run: () => void attempt(() => ipc.exitApp()) },
+      ],
+    },
+    {
+      label: "Edit",
+      items: [
+        { label: "Search", run: focusSearch },
+        { label: "New playlist…", run: () => { newPlaylist(); } },
+      ],
+    },
     {
       label: "View",
       items: [
@@ -21,7 +39,23 @@ function useMenus(): { label: string; items: MenuItem[] }[] {
         { label: "Restore default layout", run: restoreDefaults },
       ],
     },
-    { label: "Tools", items: [{ label: "Settings", run: () => { show("settings"); } }] },
+    {
+      label: "Playback",
+      items: [
+        { label: "Play or pause", run: send({ type: "toggle" }) },
+        { label: "Stop", run: send({ type: "stop" }) },
+        { label: "Previous track", run: send({ type: "previous" }) },
+        { label: "Next track", run: send({ type: "next" }) },
+      ],
+    },
+    { label: "Library", items: [{ label: "Rescan folders", run: () => void rescan() }] },
+    {
+      label: "Tools",
+      items: [
+        { label: "Equalizer", run: () => { show("equalizer"); } },
+        { label: "Settings", run: () => { show("settings"); } },
+      ],
+    },
     {
       label: "Help",
       items: [
@@ -31,10 +65,6 @@ function useMenus(): { label: string; items: MenuItem[] }[] {
     },
   ];
 }
-
-const reportError = () => {
-  useAppStore.setState({ error: "The application could not be closed from the menu. Use the window close button." });
-};
 
 export function MenuBar() {
   const menus = useMenus();

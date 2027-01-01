@@ -6,7 +6,7 @@ interface Props {
   onClick?: () => void;
   pressed?: boolean;
   /** Why the control is unavailable; also disables it. */
-  unavailable?: string;
+  unavailable?: string | undefined;
 }
 
 export function IconButton({ label, icon: Icon, onClick, pressed, unavailable }: Props) {

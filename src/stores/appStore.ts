@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { errorMessage, ipc } from "../services/ipc";
 import type { AppInfo, LibraryStats } from "../types/ipc";
+import { useTableStore } from "../components/library/tableStore";
 import { useLayoutStore } from "./layoutStore";
 import { useSettingsStore } from "./settingsStore";
 
@@ -10,6 +11,8 @@ interface AppState {
   stats: LibraryStats | null;
   error: string | null;
   init: () => Promise<void>;
+  report: (message: string) => void;
+  dismiss: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -17,6 +20,9 @@ export const useAppStore = create<AppState>((set) => ({
   info: null,
   stats: null,
   error: null,
+
+  report: (error) => { set({ error }); },
+  dismiss: () => { set({ error: null }); },
 
   init: async () => {
     try {
@@ -28,7 +34,8 @@ export const useAppStore = create<AppState>((set) => ({
       const settings = await ipc.getSettings();
       useSettingsStore.getState().hydrate(settings);
       useLayoutStore.getState().hydrate(settings);
-      set({ stats: await ipc.libraryStats(), status: "ready", error: null });
+      useTableStore.getState().hydrate(settings["table.columns"]);
+      set({ stats: await ipc.libraryStats(), status: "ready" });
     } catch (error) {
       set({ status: "error", error: errorMessage(error) });
     }

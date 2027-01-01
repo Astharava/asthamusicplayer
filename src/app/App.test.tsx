@@ -1,10 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useAppStore } from "../stores/appStore";
-import { useLayoutStore } from "../stores/layoutStore";
-import { useSettingsStore } from "../stores/settingsStore";
 import { fakeBackend } from "../test/fakeBackend";
+import { resetStores } from "../test/resetStores";
 import { TEXT_SAMPLES } from "../utils/textSamples";
 import { App } from "./App";
 
@@ -15,24 +13,20 @@ const menu = async (name: string, item: string) => {
 };
 
 describe("application shell", () => {
-  beforeEach(() => {
-    useAppStore.setState(useAppStore.getInitialState(), true);
-    useLayoutStore.setState(useLayoutStore.getInitialState(), true);
-    useSettingsStore.setState(useSettingsStore.getInitialState(), true);
-  });
+  beforeEach(resetStores);
 
   it("shows data from the backend in the status bar", async () => {
     fakeBackend({ library_stats: () => ({ trackCount: 0, totalDurationMs: 0 }) });
     render(<App />);
     const status = screen.getByRole("contentinfo");
-    expect(await within(status).findByText(/database ready/i)).toBeInTheDocument();
+    expect(await within(status).findByText("Ready")).toBeInTheDocument();
     expect(within(status).getByText("0 tracks")).toBeInTheDocument();
   });
 
   it("marks the platform so the font stack can adapt", async () => {
     fakeBackend();
     render(<App />);
-    await within(screen.getByRole("contentinfo")).findByText(/database ready/i);
+    await within(screen.getByRole("contentinfo")).findByText("Ready");
     expect(document.documentElement.dataset["platform"]).toBe("linux");
   });
 
@@ -49,19 +43,11 @@ describe("application shell", () => {
     render(<App />);
     await userEvent.click(within(nav()).getByRole("button", { name: "Songs" }));
     expect(screen.getByRole("heading", { name: "Songs" })).toBeInTheDocument();
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("grid", { name: "Tracks" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "#", "File name", "Title", "Artist", "Album", "Duration", "Format", "Bitrate",
     ]);
     expect(within(table).getByText("No tracks indexed.")).toBeInTheDocument();
-  });
-
-  it("disables playback controls until there is an audio engine", () => {
-    fakeBackend();
-    render(<App />);
-    for (const name of ["Previous", "Play", "Stop", "Next", "Shuffle", "Repeat"]) {
-      expect(screen.getByRole("button", { name })).toBeDisabled();
-    }
   });
 
   it("toggles the queue panel and remembers it", async () => {
@@ -84,7 +70,7 @@ describe("application shell", () => {
   it("restores the persisted layout", async () => {
     fakeBackend({ get_settings: () => ({ "layout.queueVisible": "false" }) });
     render(<App />);
-    await within(screen.getByRole("contentinfo")).findByText(/database ready/i);
+    await within(screen.getByRole("contentinfo")).findByText("Ready");
     expect(screen.queryByRole("complementary", { name: "Queue" })).not.toBeInTheDocument();
   });
 

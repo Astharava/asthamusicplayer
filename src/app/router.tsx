@@ -1,10 +1,10 @@
-import { TrackTable } from "../components/library/TrackTable";
+import { Equalizer } from "../pages/Equalizer";
 import { Home } from "../pages/Home";
+import { LibraryPage } from "../pages/LibraryPage";
 import { Playlists } from "../pages/Playlists";
 import { Settings } from "../pages/Settings";
 import { TextCheck } from "../pages/TextCheck";
-import { ViewHeading } from "../pages/ViewHeading";
-import { LIBRARY_VIEWS, useLayoutStore } from "../stores/layoutStore";
+import { useLayoutStore } from "../stores/layoutStore";
 
 export function Router() {
   const view = useLayoutStore((s) => s.view);
@@ -12,13 +12,8 @@ export function Router() {
     case "home": return <Home />;
     case "playlists": return <Playlists />;
     case "settings": return <Settings />;
+    case "equalizer": return <Equalizer />;
     case "textCheck": return <TextCheck />;
-    default:
-      return (
-        <>
-          <ViewHeading title={LIBRARY_VIEWS.find((v) => v.id === view)?.label ?? ""} />
-          <TrackTable />
-        </>
-      );
+    default: return <LibraryPage view={view} />;
   }
 }
