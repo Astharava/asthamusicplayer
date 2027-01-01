@@ -28,16 +28,17 @@ pub struct EqSettings {
 
 impl EqSettings {
     pub fn clamped(mut self) -> Self {
-        let clamp = |v: f32| {
-            if v.is_finite() {
-                v.clamp(-LIMIT_DB, LIMIT_DB)
-            } else {
-                0.0
-            }
-        };
-        self.preamp_db = clamp(self.preamp_db);
-        self.gains_db = self.gains_db.map(clamp);
+        self.preamp_db = clamp_db(self.preamp_db);
+        self.gains_db = self.gains_db.map(clamp_db);
         self
+    }
+}
+
+fn clamp_db(value: f32) -> f32 {
+    if value.is_finite() {
+        value.clamp(-LIMIT_DB, LIMIT_DB)
+    } else {
+        0.0
     }
 }
 
@@ -150,7 +151,7 @@ impl Equalizer {
         let preamp_target = self.target_preamp();
         for block in samples.chunks_mut(CONTROL_FRAMES * 2) {
             self.step_gains();
-            for frame in block.chunks_exact_mut(2) {
+            for frame in block.as_chunks_mut::<2>().0 {
                 self.preamp += (preamp_target - self.preamp) * PREAMP_SMOOTHING;
                 if (preamp_target - self.preamp).abs() < 1e-5 {
                     self.preamp = preamp_target;

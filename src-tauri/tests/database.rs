@@ -48,7 +48,7 @@ async fn creates_the_schema_inside_a_japanese_directory() {
     let path = dir.path().join("音楽ライブラリ").join("library.db");
     let db = Database::open(&path).await.unwrap();
     assert!(path.is_file());
-    assert_eq!(db.schema_version().await.unwrap(), 1);
+    assert_eq!(db.schema_version().await.unwrap(), 2);
 }
 
 #[tokio::test]
@@ -64,7 +64,7 @@ async fn reopening_keeps_data() {
     let second = Database::open(&path).await.unwrap();
     let all = settings::get_all(second.pool()).await.unwrap();
     assert_eq!(all["appearance.accent"], "#10b981");
-    assert_eq!(second.schema_version().await.unwrap(), 1);
+    assert_eq!(second.schema_version().await.unwrap(), 2);
 }
 
 #[tokio::test]

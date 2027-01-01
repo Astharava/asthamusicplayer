@@ -9,6 +9,8 @@ pub enum AppError {
     /// The message is written for the user and is sent as-is.
     #[error("invalid input: {0}")]
     InvalidInput(String),
+    #[error("the player thread has stopped")]
+    Player,
 }
 
 impl serde::Serialize for AppError {
@@ -20,6 +22,10 @@ impl serde::Serialize for AppError {
                  directory is writable. Details are in the diagnostic log.",
             ),
             Self::InvalidInput(message) => ("invalid_input", message.as_str()),
+            Self::Player => (
+                "player",
+                "Playback has stopped working. Restart the application.",
+            ),
         };
         let mut out = serializer.serialize_struct("AppError", 2)?;
         out.serialize_field("code", code)?;

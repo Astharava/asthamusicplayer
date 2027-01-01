@@ -106,8 +106,10 @@ fn a_change_of_setting_is_ramped_rather_than_jumped() {
 
 #[test]
 fn out_of_range_values_are_clamped() {
-    let mut s = EqSettings::default();
-    s.preamp_db = 99.0;
+    let mut s = EqSettings {
+        preamp_db: 99.0,
+        ..EqSettings::default()
+    };
     s.gains_db[0] = -99.0;
     s.gains_db[1] = f32::NAN;
     let s = s.clamped();

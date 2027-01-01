@@ -20,3 +20,6 @@ gen 44100 1 2 tone.aac -c:a aac -b:a 96k -f adts
 gen 44100 1 2 tone.m4a -c:a aac -b:a 96k
 gen 22050 1 1 mono-22k.wav -c:a pcm_s16le
 gen 8000 5 1 long.wav -c:a pcm_s16le
+# No tags at all, to exercise the file-name fallback.
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:sample_rate=22050:duration=0.2" \
+  -ac 1 -map_metadata -1 -fflags +bitexact -c:a pcm_s16le "$out/untagged.wav"

@@ -1,6 +1,7 @@
 //! Drives the real commands through Tauri's IPC layer, including the
 //! permission check against capabilities/default.json. Only the webview is fake.
 
+use asthamusicplayer_lib::playback::player::Command;
 use asthamusicplayer_lib::{AppState, register};
 use serde_json::{Value, json};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
@@ -9,7 +10,7 @@ use tauri::{Manager, WebviewWindow, WebviewWindowBuilder};
 
 struct Harness {
     app: tauri::App<MockRuntime>,
-    _dir: tempfile::TempDir,
+    dir: tempfile::TempDir,
 }
 
 impl Harness {
@@ -25,7 +26,7 @@ impl Harness {
             .build(tauri::generate_context!())
             .unwrap();
         app.manage(state);
-        Self { app, _dir: dir }
+        Self { app, dir }
     }
 
     fn window(&self, label: &str) -> WebviewWindow<MockRuntime> {
@@ -108,7 +109,7 @@ async fn app_info_and_stats_describe_a_fresh_library() {
     let h = Harness::new(false).await;
     let info = h.invoke("app_info", json!({})).unwrap();
     assert_eq!(info["name"], "AsthaMusicPlayer");
-    assert_eq!(info["schemaVersion"], 1);
+    assert_eq!(info["schemaVersion"], 2);
     assert!(info["dataDir"].as_str().unwrap().ends_with("データ"));
     assert_eq!(
         h.invoke("library_stats", json!({})),
@@ -135,4 +136,115 @@ async fn other_windows_are_not_allowed_to_call_commands() {
         h.invoke_from("intruder", "get_settings", json!({}))
             .is_err()
     );
+}
+
+fn fixture(name: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_can_be_scanned_listed_and_turned_into_a_playlist() {
+    let h = Harness::new(false).await;
+    let music = h.dir.path().join("音楽");
+    std::fs::create_dir(&music).unwrap();
+    std::fs::copy(fixture("tone.flac"), music.join("曲.flac")).unwrap();
+
+    let state = h.app.state::<AppState>();
+    state.add_folder(&music).await.unwrap();
+
+    let tracks = h.invoke("list_tracks", json!({})).unwrap();
+    assert_eq!(tracks[0]["title"], "残酷な天使のテーゼ ﾃｽﾄ");
+    assert_eq!(tracks[0]["fileName"], "曲.flac");
+    let key = tracks[0]["artworkKey"].clone();
+    assert_eq!(key, Value::Null);
+    assert_eq!(
+        h.invoke("list_folders", json!({})).unwrap()[0]["trackCount"],
+        1
+    );
+    assert_eq!(
+        h.invoke("scan_status", json!({})).unwrap()["running"],
+        false
+    );
+
+    let id = h
+        .invoke("create_playlist", json!({ "name": "お気に入り" }))
+        .unwrap();
+    let ids = json!([tracks[0]["id"]]);
+    h.invoke(
+        "add_to_playlist",
+        json!({ "playlistId": id, "trackIds": ids }),
+    )
+    .unwrap();
+    let entries = h
+        .invoke("playlist_entries", json!({ "playlistId": id }))
+        .unwrap();
+    assert_eq!(entries[0]["missing"], false);
+    assert_eq!(
+        h.invoke("list_playlists", json!({})).unwrap()[0]["count"],
+        1
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn player_commands_work_without_touching_the_sound_card() {
+    let h = Harness::new(false).await;
+    let state = h.invoke("player_state", json!({})).unwrap();
+    assert_eq!(state["status"], "stopped");
+    for request in [
+        json!({ "type": "setVolume", "volume": 0.25 }),
+        json!({ "type": "setRepeat", "repeat": "all" }),
+        json!({ "type": "setShuffle", "shuffle": true }),
+        json!({ "type": "playTracks", "ids": [999], "start": 0 }),
+        json!({ "type": "seek", "ms": 1000 }),
+    ] {
+        h.invoke("player_command", json!({ "request": request }))
+            .unwrap();
+    }
+    let state = h.invoke("player_state", json!({})).unwrap();
+    assert_eq!(state["volume"], 0.25);
+    assert_eq!(state["repeat"], "all");
+    assert_eq!(state["shuffle"], true);
+    assert_eq!(state["status"], "stopped");
+    assert_eq!(h.invoke("player_queue", json!({})).unwrap(), json!([]));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn volume_and_equaliser_survive_a_restart_and_stay_out_of_settings() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || AppState::open(dir.path().join("data"), dir.path().join("logs"));
+    let first = open().await;
+    let eq = asthamusicplayer_lib::audio::eq::EqSettings {
+        enabled: true,
+        preamp_db: -3.0,
+        ..Default::default()
+    };
+    first.player_send(Command::SetVolume(0.5)).unwrap();
+    first.player_send(Command::SetEq(eq)).unwrap();
+    first.save_session().await;
+    drop(first);
+
+    let app = register(mock_builder())
+        .build(tauri::generate_context!())
+        .unwrap();
+    app.manage(open().await);
+    let h = Harness { app, dir };
+    assert_eq!(h.invoke("player_state", json!({})).unwrap()["volume"], 0.5);
+    assert_eq!(
+        h.invoke("player_eq", json!({})).unwrap()["preampDb"],
+        json!(-3.0)
+    );
+    assert_eq!(h.invoke("get_settings", json!({})), Ok(json!({})));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn artwork_keys_cannot_name_other_files() {
+    let h = Harness::new(false).await;
+    for key in ["../library.db", "/etc/passwd", "0000000000000000.png", ""] {
+        assert!(
+            h.invoke("get_artwork", json!({ "key": key })).is_err(),
+            "{key}"
+        );
+    }
 }
