@@ -35,14 +35,14 @@ const number = (
 });
 
 export const COLUMNS: Column[] = [
-  number("trackNumber", "#", 48, (t) => t.trackNumber),
-  text("fileName", "File name", 180, (t) => t.fileName),
-  text("title", "Title", 240, (t) => t.title),
-  text("artist", "Artist", 180, (t) => t.artist),
-  text("album", "Album", 220, (t) => t.album),
-  number("durationMs", "Duration", 80, (t) => t.durationMs, formatDuration),
-  text("codec", "Format", 70, (t) => t.codec),
-  number("bitrateKbps", "Bitrate", 90, (t) => t.bitrateKbps, (v) => `${v} kbps`),
+  number("trackNumber", "#", 40, (t) => t.trackNumber),
+  text("fileName", "File name", 150, (t) => t.fileName),
+  text("title", "Title", 190, (t) => t.title),
+  text("artist", "Artist", 130, (t) => t.artist),
+  text("album", "Album", 130, (t) => t.album),
+  number("durationMs", "Duration", 70, (t) => t.durationMs, formatDuration),
+  text("codec", "Format", 62, (t) => t.codec),
+  number("bitrateKbps", "Bitrate", 80, (t) => t.bitrateKbps, (v) => `${v} kbps`),
   text("albumArtist", "Album artist", 180, (t) => t.albumArtist, true),
   text("genre", "Genre", 120, (t) => t.genre, true),
   number("year", "Year", 60, (t) => t.year, String, true),

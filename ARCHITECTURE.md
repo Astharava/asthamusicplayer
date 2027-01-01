@@ -1,7 +1,5 @@
 # Architecture
 
-Sections marked *planned* describe intent. Nothing in them exists yet.
-
 ## Layers
 
 ```
@@ -19,9 +17,12 @@ SQLite is the source of truth. Stores hold what the UI is showing.
 | `src/app` | Root component and view switch |
 | `src/components` | `layout`, `player`, `library`, `common` |
 | `src/pages` | One file per distinct view |
-| `src/stores` | `appStore`, `settingsStore`, `layoutStore` |
-| `src/utils` | Colour derivation, formatting, text-check samples |
+| `src/stores` | App, settings, layout, library, player and UI state |
+| `src/utils` | Colour derivation, formatting, search, EQ presets |
 | `src-tauri/src/commands` | IPC handlers only |
+| `src-tauri/src/audio` | Decoding, resampling, equalizer, engine, output |
+| `src-tauri/src/playback` | Queue and player |
+| `src-tauri/src/library` | Scanning, tags, artwork, watching, M3U |
 | `src-tauri/src/database` | Connection, migrations, repositories |
 | `src-tauri/src/errors` | `AppError`: log detail in, user sentence out |
 
@@ -34,7 +35,7 @@ SQLite is the source of truth. Stores hold what the UI is showing.
 | SQLx 0.9, `sqlite-bundled` | Same SQLite build on Windows and Linux |
 | No router library | A handful of views; one store field is enough |
 | In-window menu bar | Native menus cannot be themed dark consistently. Title bar and window buttons stay native |
-| Menus list only working commands | Edit, Playback and Library appear with their features |
+| Menus list only working commands | Nothing in the interface is a placeholder |
 | Capability grants per command | Least privilege; no `core:default`, filesystem or shell access |
 | Database failure is not fatal | The window opens and explains the problem |
 
@@ -67,39 +68,35 @@ for white), so filled accent controls use black.
 
 ## Database
 
-Migration `0001` creates `settings`, `music_folders`, `artists`, `albums` and
-`tracks`. Playlists, history, EQ presets and scan runs arrive with their phases.
-Foreign keys are on; WAL mode.
+Migrations are versioned and append-only. Before upgrading an existing database
+it is copied to `library.backup-v<old>.db`. Foreign keys are on; WAL mode.
 
 Data and logs live in the OS per-user app directories, outside the install
 directory, so upgrades and uninstalls leave them alone.
 
-*Planned:* before applying a new migration to an existing database, copy it with
-`VACUUM INTO` (ships with migration 0002, the first time there is something to
-protect).
+Paths are stored as `TEXT`. A file name that is not valid UTF-8 is reported by
+the scan and left out; it is never converted lossily.
 
-*Open for Phase 3:* `tracks.path` is `TEXT`. Linux file names need not be valid
-UTF-8 (old Shift-JIS names, for instance). The scanner must report such files or
-the column must change to bytes. It must never convert them lossily.
-
-## Audio engine (planned, Phase 2)
+## Audio engine
 
 ```
-decoder thread: Symphonia -> convert -> resample (rubato) -> EQ
-                      |  bounded lock-free ring buffer (rtrb)
+decoder thread: Symphonia -> resample (rubato) -> EQ
+                      |  bounded lock-free ring buffer (rtrb, 250 ms)
 CPAL callback:  pop samples -> volume -> device
-control:        commands -> channel -> engine; atomics for position and volume
+player thread:  commands -> queue and engine; snapshots for the interface
 ```
 
 The callback never blocks, allocates or locks; an underrun writes silence.
 Volume is applied in the callback so changes are immediate. EQ runs before the
-buffer, so slider changes are delayed by the buffer length; keep it short.
+buffer, so slider changes are delayed by the buffer length.
 
-Checked in Phase 0: Symphonia 0.6.1, CPAL 0.18.2, Lofty 0.26.0, notify 9.0.1,
-rtrb 0.4.1 and rubato 5.2.0 compile together on Linux. Their APIs have not been
-exercised, and no format counts as supported until playback is tested.
+## Interface
 
-## Frontend table (planned, Phase 4)
+The track table draws only the visible rows. Ordering uses
+`Intl.Collator("ja", { numeric: true })`. Search text is NFKC-normalised,
+lower-cased and kana-folded in Rust and stored beside the original.
 
-Virtualised rows, `Intl.Collator("ja", { numeric: true })` for ordering, and
-NFKC-normalised search keys built in Rust.
+Lists are reordered with pointer events, because Tauri's file drag-and-drop
+takes over HTML drag events on Windows.
+
+The interface polls player and scan state rather than subscribing to events.

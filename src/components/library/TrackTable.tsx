@@ -200,7 +200,7 @@ export function TrackTable({ tracks, initialSort, emptyText = "No tracks indexed
         aria-rowcount={rows.length + 1}
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className="min-w-full table-fixed border-collapse text-left"
+        className="min-w-full cursor-default table-fixed border-collapse text-left select-none"
         style={{ width: columns.reduce((sum, c) => sum + widthOf(c), 0) }}
       >
         <colgroup>

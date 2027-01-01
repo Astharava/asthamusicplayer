@@ -26,7 +26,7 @@ npm run tauri build                # packages for the current OS
 - No fake data, fake controls or visual-only features. Unavailable controls are
   disabled and say why.
 - Never fetch anything at runtime. No telemetry.
-- The audio callback (Phase 2) does no decoding, I/O, locking or allocation.
+- The audio callback does no decoding, I/O, locking or allocation.
 - Do not claim a platform or format works until it has been run there.
 
 `src/test/design-rules.test.ts` enforces the first, second and fourth rules.
@@ -44,4 +44,5 @@ npm run tauri build                # packages for the current OS
 
 ## Status
 
-Phase 0 and 1 complete on Linux. Phase 2 (native audio engine) is next.
+Playback, library, queue, playlists and equalizer work on Linux. Windows has
+not been run. Visualizer and remaining settings are not built.

@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Added
 
-- Tauri 2 desktop shell with menu bar, playback header, library sidebar, track
-  table columns, queue panel and status bar.
-- SQLite storage with a versioned initial migration.
-- Accent colour presets, picker and hex input, saved across restarts.
-- Bundled Noto Sans JP and a Japanese text check.
+- Native playback of MP3, FLAC, WAV, OGG Vorbis, AAC and M4A, with seek,
+  volume, shuffle, repeat, a queue and session restore.
+- Music folders with scanning, watching, tags, cover art and missing-file marks.
+- Song table, albums, artists, genres, folders, search and favourites.
+- Playlists with M3U import and export.
+- 10-band equalizer with presets.
+- A database backup before upgrading.
+- A GitHub workflow that builds the Windows installer.
 
-Playback and library scanning are not implemented.
+## 0.1.0
+
+Desktop shell, SQLite storage, accent colours and the bundled Japanese font.
