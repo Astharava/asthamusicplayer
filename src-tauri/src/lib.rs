@@ -1,7 +1,9 @@
+pub mod audio;
 pub mod commands;
 pub mod database;
 pub mod errors;
 mod logging;
+pub mod playback;
 
 use database::Database;
 use errors::AppError;
