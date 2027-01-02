@@ -280,25 +280,31 @@ async fn playlists_keep_order_and_survive_missing_files() {
     assert!(playlists::all(pool).await.unwrap().is_empty());
 }
 
+/// The same path written with this system's separator.
+fn native(path: &str) -> String {
+    path.replace('/', std::path::MAIN_SEPARATOR_STR)
+}
+
 #[test]
 fn m3u_files_round_trip_japanese_relative_and_absolute_paths() {
     let base = Path::new("/music/lists");
     let entries = [
         m3u::Entry {
-            path: "/music/lists/アニメ/残酷な天使.mp3".into(),
+            path: native("/music/lists/アニメ/残酷な天使.mp3"),
             title: Some("残酷な天使のテーゼ".into()),
             duration_ms: Some(242_000),
         },
         m3u::Entry {
-            path: "/other/b.flac".into(),
+            path: native("/other/b.flac"),
             title: None,
             duration_ms: None,
         },
     ];
     let text = m3u::write(&entries, base);
     assert!(text.starts_with("#EXTM3U\n"));
-    assert!(text.contains("\nアニメ/残酷な天使.mp3\n"), "{text}");
-    assert!(text.contains("\n/other/b.flac\n"));
+    let relative = format!("\n{}\n", native("アニメ/残酷な天使.mp3"));
+    assert!(text.contains(&relative), "{text}");
+    assert!(text.contains(&format!("\n{}\n", native("/other/b.flac"))));
     assert_eq!(m3u::parse(text.as_bytes(), base), entries);
 }
 
@@ -306,12 +312,37 @@ fn m3u_files_round_trip_japanese_relative_and_absolute_paths() {
 fn reads_playlists_written_by_japanese_windows_programs() {
     let (shift_jis, _, _) = encoding_rs::SHIFT_JIS.encode("#EXTM3U\r\n曲\\テスト.mp3\r\n");
     let parsed = m3u::parse(&shift_jis, Path::new("/m"));
-    assert_eq!(parsed[0].path, "/m/曲/テスト.mp3");
+    assert_eq!(parsed[0].path, native("/m/曲/テスト.mp3"));
     let with_bom = "\u{feff}#EXTM3U\n#EXTINF:-1,x\nfile:///tmp/a%20b/%E6%9B%B2.mp3\n";
     let parsed = m3u::parse(with_bom.as_bytes(), Path::new("/m"));
-    assert_eq!(parsed[0].path, "/tmp/a b/曲.mp3");
+    assert_eq!(parsed[0].path, native("/tmp/a b/曲.mp3"));
     assert_eq!(parsed[0].duration_ms, None);
     assert!(m3u::parse(b"http://example.com/stream\n", Path::new("/m")).is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn m3u_handles_windows_drive_letters() {
+    let base = Path::new(r"C:\Music\lists");
+    let entry = |path: &str| m3u::Entry {
+        path: path.into(),
+        title: None,
+        duration_ms: None,
+    };
+    let entries = [
+        entry(r"C:\Music\lists\アニメ\曲.mp3"),
+        entry(r"D:\other\b.flac"),
+    ];
+    let text = m3u::write(&entries, base);
+    assert_eq!(text, "#EXTM3U\nアニメ\\曲.mp3\nD:\\other\\b.flac\n");
+    assert_eq!(m3u::parse(text.as_bytes(), base), entries);
+
+    let parsed = m3u::parse(
+        "file:///C:/Music/%E6%9B%B2.mp3\n../x.mp3\n".as_bytes(),
+        base,
+    );
+    assert_eq!(parsed[0].path, r"C:\Music\曲.mp3");
+    assert_eq!(parsed[1].path, r"C:\Music\x.mp3");
 }
 
 #[tokio::test]
